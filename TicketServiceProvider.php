@@ -27,6 +27,11 @@ class TicketServiceProvider extends ServiceProvider
 
         $this->app->bind(TicketThreadParticipantInterface::class, TicketThreadParticipant::class);
 
+        // Laravel 12 registers the frontend CMS catch-all after provider boot.
+        // Load ticket routes first so /tickets is handled by TicketController.
+        $this->app->booting(function (): void {
+            $this->loadTicketRoutes();
+        });
     }
 
     /**
@@ -36,10 +41,17 @@ class TicketServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
-
         $this->publishes([
             __DIR__.'/public' => public_path('vendor/ticket'),
         ], 'ticket-asset');
+    }
+
+    private function loadTicketRoutes(): void
+    {
+        if ($this->app->routesAreCached()) {
+            return;
+        }
+
+        $this->loadRoutesFrom(__DIR__.'/Routes/web.php');
     }
 }
